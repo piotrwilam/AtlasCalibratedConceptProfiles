@@ -38,7 +38,6 @@ Colab estimate this project has made from a rate it had not measured, and the fi
 wrong by factors of two and three.
 """
 from __future__ import annotations
-from profilebattery.paths import data_root
 
 import argparse
 import json
@@ -47,6 +46,7 @@ import pathlib
 import time
 
 import numpy as np
+from profilebattery.paths import data_root
 
 D = data_root()
 OUT = D / "validation/ablation"
@@ -137,6 +137,20 @@ def project(plan_: dict, seconds_per_construct_pass: float) -> dict:
                              "compute rather than folded into one number"}
 
 
+#: constructs read on their indented prompts only (Paper 1 v4, D14); set by --indented
+INDENTED_FOR: set = set()
+
+
+def select_rows(rows: list, construct: str, per_set: int) -> list:
+    """The prompts the pass reads: the first `per_set`, of the indented scopes only for a
+    construct in INDENTED_FOR (Paper 1 v4, D14: the twelve scope-varying constructs are read on
+    their 480 indented prompts, so their loss is measured there too)."""
+    if construct in INDENTED_FOR:
+        from profilebattery.profiles.scoped import INDENTED
+        rows = [r for r in rows if r.get("scope") in INDENTED]
+    return rows[:per_set]
+
+
 def readable_population(battery: pathlib.Path, constructs, tok, per_set: int = 96) -> dict:
     """The constructs whose prompts carry **diagnostic positions** -- the only ones readable here.
 
@@ -159,7 +173,7 @@ def readable_population(battery: pathlib.Path, constructs, tok, per_set: int = 9
         if not f.exists():
             out[c] = {"n_positions": 0, "why": "no A set"}
             continue
-        rows = [json.loads(l) for l in gzip.open(f, "rt")][:per_set]
+        rows = select_rows([json.loads(l) for l in gzip.open(f, "rt")], c, per_set)
         stored = sum(len(r.get("positions") or []) for r in rows)
         mark_positions(rows, c, tok)
         out[c] = {"n_positions": sum(len(r.get("positions") or []) for r in rows),
@@ -208,8 +222,18 @@ def main() -> None:
                     help="the PHASE battery: P1's 169 constructs are its sets, and the carrier "
                          "index is the phase recording's")
     ap.add_argument("--twin", default="twin1")
+    # Paper 1 v4 (5 Dec 2026, D20): the removal test again with the carrier index in which the
+    # twelve scope-varying constructs are on their indented prompts, read on those prompts
+    ap.add_argument("--carriers", default=None,
+                    help="carrier index directory (<ref>.npz); default: the released index")
+    ap.add_argument("--indented", default="",
+                    help="comma list of constructs read on their indented prompts only")
     ap.add_argument("--out", default=str(OUT))
     args = ap.parse_args()
+    global CARRIERS
+    if args.carriers:
+        CARRIERS = pathlib.Path(os.path.expanduser(args.carriers))
+    INDENTED_FOR.update(c for c in args.indented.split(",") if c)
 
     # **Every input is checked at once, before anything is loaded.** Two GPU sessions were spent
     # discovering missing inputs one at a time -- VERDICT_LAYERS.json in the pilot, then
@@ -288,7 +312,8 @@ def main() -> None:
     # reconstructed from memory
     gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
     print(f"device: {device} / {gpu} / {dtype}", flush=True)
-    report = {"plan": pl, "n_random": args.n_random, "device": device, "gpu": gpu,
+    report = {"plan": pl, "n_random": args.n_random, "carriers": str(CARRIERS),
+              "indented_for": sorted(INDENTED_FOR), "device": device, "gpu": gpu,
               "dtype": str(dtype), "nested_at": list(NESTED_AT),
               "store_per_mask": bool(args.store_per_mask), "mask_seed": MASK_SEED,
               "references": {}}
@@ -335,7 +360,7 @@ def main() -> None:
                 out[c] = {"error": f"no A set at {f.name}"}
                 print(f"  {c}: {out[c]['error']} -- skipped", flush=True)
                 continue
-            rows = [json.loads(l) for l in gzip.open(f, "rt")][: args.per_set]
+            rows = select_rows([json.loads(l) for l in gzip.open(f, "rt")], c, args.per_set)
             derived = mark_positions(rows, c, tok)
             n_pos = sum(len(r.get("positions") or []) for r in rows)
             if n_pos == 0:
