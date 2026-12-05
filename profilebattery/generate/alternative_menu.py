@@ -40,7 +40,13 @@ class AlternativeMenu(CalibratedMenu):
         for slot, per_domain in self.tables.items():
             for dom, vals in per_domain.items():
                 if len(vals) >= 8:
-                    tail = vals[len(vals) // 2:]
+                    # **The less frequent half by corpus weight** (Paper 1 v4, decision D4,
+                    # 4 Dec 2026). Until then this took `vals[len // 2:]`, the second half in
+                    # table order; the tables are not sorted by frequency, so that half was
+                    # often the more frequent one (audit, NOTES section 14 item 8). Stable sort,
+                    # so equal weights keep table order.
+                    ranked = sorted(vals, key=lambda nv: -float(nv[1]))
+                    tail = ranked[len(ranked) // 2:]
                     per_domain[dom] = [(name, 1.0) for name, _ in tail]
                 else:
                     per_domain[dom] = [(name, 1.0) for name, _ in vals]

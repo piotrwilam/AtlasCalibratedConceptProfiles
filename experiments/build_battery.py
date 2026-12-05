@@ -45,7 +45,9 @@ REPO = "OpenCoder-LLM/OpenCoder-1.5B-Base-Checkpoints"
 REVISION = "pretrain_iter_0008000"
 N_CORES, TWINS = 8, (1, 2)
 CORE_SEED = {1: 11, 2: 23}
-SURPLUS = 1.2
+# `SURPLUS = 1.2` stood here and was never used: the size of set B's pool is not set by a
+# surplus factor (its median is 1.87 times what is needed; Paper 1 v4 audit, item C17). Removed
+# on 5 Dec 2026 so that the code does not suggest a rule it does not apply.
 
 
 def content_hash(texts: list[str]) -> str:
@@ -165,7 +167,11 @@ def audit_read_sites(subset, inventory, menu, tok, cells, per_construct=8):
 
 
 def _b_target(construct: str):
-    """A's companion mix for this construct, or None where there is no corpus row for it.
+    """The corpus companion rates of this construct (`corpus_profile`), or None for a builtin.
+
+    Corrected 5 Dec 2026 (Paper 1 v4 audit, C17). This is the **corpus's** companion mix, not
+    set A's, and it only ranks which five carrier shapes per B sub-type are kept (at random when
+    None). The garnish probabilities that give B its companions come from `probe/caps.json`.
 
     `corpus_profile` reads `construct_rates.json`, which covers the **63 syntactic constructs
     only** -- the 143 builtins have their own rates file with no companion table. Calling it
@@ -247,6 +253,51 @@ def fitted_garnishes() -> tuple[dict, dict]:
          for c, v in (json.loads(CAPS.read_text()).items() if CAPS.exists() else [])
          if isinstance(v, dict) and "pre" in v}
     return a, b
+
+
+def build_alt(subset, inventory, tok, a_fit, cells, out, alt_per_set=60) -> tuple[dict, dict]:
+    """The second filling (check 4): one `alt/<stem>_A` set of `alt_per_set` per construct.
+
+    Cut out of `main` (Paper 1 v4, 4 Dec 2026) so that the corrected filling can be rebuilt on
+    its own (`experiments/v4/build_alt_v2.py`) without regenerating the twins.
+    Returns (the menu provenance, the manifest entries of the sets).
+    """
+    from profilebattery.generate.alternative_menu import alternative_menu
+
+    alt = alternative_menu()
+    sets = {}
+    for construct in subset:
+        cores = build_a_cores(construct, N_CORES, np.random.default_rng(CORE_SEED[1]))
+        recs = []
+        # **Every core contributes** (Paper 1 v4, decision D4, 4 Dec 2026). Until then the
+        # `break` below left only the inner loop: core 1 filled 90 prompts, core 2 thirty and
+        # cores 3-8 none, so all 188 `alt` sets held two cores (audit, NOTES section 14 item 6).
+        # Each core now takes an equal share of the set (60 over 8 cores: four take 8, four
+        # take 7), at places drawn per core from a seeded permutation of the 90, so no core is
+        # limited to the first places of the grid.
+        base, extra = divmod(alt_per_set, len(cores))
+        for k, core in enumerate(cores):
+            need, took = base + (1 if k < extra else 0), 0
+            order = np.random.default_rng(
+                stable_seed("alt-order", construct, core.core_id)).permutation(len(cells))
+            for ci in order:
+                if took >= need:
+                    break
+                cell = cells[ci]
+                seed = stable_seed("alt", core.core_id, cell.key())
+                apre, apost = a_fit.get(construct, ({}, {}))
+                p = assemble(core, alt, cell, seed,
+                             pre_probs=apre or None, post_probs=apost or None)
+                if p.valid:
+                    recs.append(record_from(p, core, cell, seed, 0, "A", tok,
+                                           inventory["constructs"]))
+                    took += 1
+        rng = np.random.default_rng(3000)
+        rng.shuffle(recs)
+        recs = recs[: alt_per_set]
+        info = write(recs, out / "alt" / f"{set_stem(construct, inventory)}_A.jsonl.gz")
+        sets[f"alt/{construct}/A"] = info
+    return alt.provenance(), sets
 
 
 def main():
@@ -338,8 +389,9 @@ def main():
             # no token at all -- `Constant`, `Name`, `TypeVar` -- are ungenerable anyway.
             token = inventory["constructs"][construct].get("token") or NODE_TOKENS[construct]
             b_surplus: list = []
-            # `target` is A's own companion mix, so B's shapes are chosen to match it rather
-            # than drawn at random from the usable set. The parameter has existed since the
+            # `target` is the corpus's companion mix for the construct (not set A's; corrected
+            # 5 Dec 2026), so B's shapes are ranked by it rather than drawn at random from the
+            # usable set; the garnish probabilities themselves come from `probe/caps.json`. The parameter has existed since the
             # pool was written -- it ranks carriers by the *excess* they contribute, what a
             # shape brings that A rarely has, and keeps the lowest -- and it was never passed.
             # The companion cap is the check that B carries A's mix within a tolerance, so that
@@ -440,29 +492,9 @@ def main():
     # the alternative-menu run: a second declared nu, not a second draw. Smaller by design —
     # its output is one cosine distribution per construct, and the reduced n is corrected for
     # at analysis (handout §6 check 4).
-    from profilebattery.generate.alternative_menu import alternative_menu
-
-    alt = alternative_menu()
-    manifest["alternative_menu"] = alt.provenance()
-    for construct in subset:
-        cores = build_a_cores(construct, N_CORES, np.random.default_rng(CORE_SEED[1]))
-        recs = []
-        for core in cores:
-            for cell in cells:
-                if len(recs) >= args.alt_per_set * 2:
-                    break
-                seed = stable_seed("alt", core.core_id, cell.key())
-                apre, apost = a_fit.get(construct, ({}, {}))
-                p = assemble(core, alt, cell, seed,
-                             pre_probs=apre or None, post_probs=apost or None)
-                if p.valid:
-                    recs.append(record_from(p, core, cell, seed, 0, "A", tok,
-                                           inventory["constructs"]))
-        rng = np.random.default_rng(3000)
-        rng.shuffle(recs)
-        recs = recs[: args.alt_per_set]
-        info = write(recs, OUT / "alt" / f"{set_stem(construct, inventory)}_A.jsonl.gz")
-        manifest["sets"][f"alt/{construct}/A"] = info
+    prov, alt_sets = build_alt(subset, inventory, tok, a_fit, cells, OUT, args.alt_per_set)
+    manifest["alternative_menu"] = prov
+    manifest["sets"].update(alt_sets)
     print(f"\n  alternative menu: {len(subset)} sets of {args.alt_per_set}")
 
     # The prompt hash is written here, at generation, and not by a later script. The sweep

@@ -42,7 +42,7 @@ NULL_LAYER = 12
 WIDTH = 6144
 
 B1_COLS = [("1", "twin agreement (median cosine)", 4),
-           ("4", "re-weighting (alt-arm cosine)", 4),
+           ("4", "second filling (alt-arm cosine)", 4),
            ("5", "calibration inflation", 2),
            ("8", "sigma_0 floor (twin units)", 4)]
 B2_COLS = [("2", "convergence (final cosine)", 4),
