@@ -72,10 +72,10 @@ def main():
             "For_offset_residual": rows["For"]["offset_residual"],
         }
     out["pool_from_manifest"] = pool
-    out["SURPLUS_constant"] = {"value": BB.SURPLUS, "used": False,
-                               "note": "defined at build_battery.py:49 and referenced nowhere "
-                                       "else in the repo; the pool is every valid B prompt "
-                                       "from (#B cores) x 90 cells"}
+    out["SURPLUS_constant"] = {"value": getattr(BB, "SURPLUS", 1.2), "used": False,
+                               "note": "was defined in build_battery.py and referenced nowhere "
+                                       "else (removed 5 Dec 2026, R2); the pool is every valid "
+                                       "B prompt from (#B cores) x 90 cells"}
 
     # ---- (1b) regenerate For twin1 pool on CPU -----------------------------------------
     from transformers import AutoTokenizer

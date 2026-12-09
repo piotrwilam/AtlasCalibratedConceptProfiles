@@ -7,9 +7,10 @@ controls for what the token is, which is what actually drives a unit's ordinary 
 
 Two things are kept alongside the standardised numbers and both matter.
 
-**Raw means and sigma0 itself are first-class outputs.** sigma0 is developmental — it grows
-as the model trains — so standardising by a checkpoint-specific sigma0 removes exactly that
-growth. A profile therefore measures *distinguishability from ordinary code*, not activation
+**Raw means and sigma0 itself are first-class outputs.** sigma0 is developmental — it falls
+as the model trains (the median sigma0 of set C is 0.48 at pretrain_iter_0001000 and 0.18 at
+pretrain_iter_0484865) — so standardising by a checkpoint-specific sigma0 removes exactly that
+change. A profile therefore measures *distinguishability from ordinary code*, not activation
 strength, and the raw quantities are what let the other reading be recovered.
 
 **The floor is smooth**, sigma0 <- sqrt(sigma0^2 + (eps * median)^2), not a hard clip. A

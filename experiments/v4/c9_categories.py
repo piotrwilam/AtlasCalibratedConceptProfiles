@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import collections
 import json
+import pathlib
 import time
 
 import numpy as np
@@ -279,17 +280,28 @@ def pairs_block(names, I, J, cats):
 
 
 def main():
-    global N_PERM, SEED
+    global N_PERM, SEED, CARRIERS, POOLED
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-perm", type=int, default=N_PERM)
     ap.add_argument("--seed", type=int, default=SEED)
     ap.add_argument("--tag", default="", help="suffix for a stability run's output file")
+    # C30 (9 Dec): the carrier index and the folder of one-cell sets to read. The defaults are
+    # version 1's (the twelve on 720 prompts); C30 runs on `paper1_v4/carriers_v4` and
+    # `paper1_v4/c30/pooled_sets_v4` (the twelve on 480), with `--tag v4carriers`.
+    ap.add_argument("--carriers", default=None, help="carrier index folder (<ref>.npz)")
+    ap.add_argument("--pooled", default=None, help="folder of one-cell sets (<c>.npz, twin1)")
     a = ap.parse_args()
     N_PERM, SEED = a.n_perm, a.seed
+    if a.carriers:
+        CARRIERS = pathlib.Path(a.carriers)
+    if a.pooled:
+        POOLED = pathlib.Path(a.pooled)
     OUTD.mkdir(parents=True, exist_ok=True)
     out = {"what": "C.4 shared neurons by category, recomputed (audit items 12, 13, 14, 30, 31)",
            "reference": LAST, "n_perm": N_PERM, "seed": SEED,
+           "carriers": str(CARRIERS.relative_to(D)) if CARRIERS.is_relative_to(D) else str(CARRIERS),
+           "pooled": str(POOLED.relative_to(D)) if POOLED.is_relative_to(D) else str(POOLED),
            "p_formula": "(1 + k) / (1 + n), k = shuffles at or above the observed purity",
            "purity_code": "share of the category's members in its most common cluster "
                           "(paper1._purity; what C.4/Table C.3 numbers are)",

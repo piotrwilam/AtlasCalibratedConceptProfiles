@@ -1,4 +1,6 @@
-"""C20 (Paper 1 v4, decision D18): Table 2 and Table C.2 with the twelve on indented prompts.
+"""C20 (Paper 1 v4, decision D18): the core curve (Table 2 of draft 0.21; its by-kind form is
+Table B.3, written by `c20b_table_b3_by_kind.py` from this output) and `for` at four references
+(Table C.4, in Appendix C.2), with the twelve on indented prompts.
 
 D14 moved the twelve scope-varying constructs of P1 to their 480 indented prompts. Two readings
 still used 720:

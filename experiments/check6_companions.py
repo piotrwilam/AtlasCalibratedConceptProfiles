@@ -76,6 +76,12 @@ def subset_of(row: dict) -> str:
     return "sibling-role" if st.startswith("other_role") else st
 
 
+def _fmt(x, spec: str) -> str:
+    """A number in `spec`, or a dash of the same width where there is no stored value (a
+    construct outside the eight that probe/companions.json covers)."""
+    return format(x, spec) if x is not None else "-".rjust(int(spec.split(".")[0].rstrip("df")))
+
+
 def main() -> None:
     t0 = time.time()
     from profilebattery.generate.audit import COMPONENTS, present
@@ -262,7 +268,7 @@ def main() -> None:
         print(f"  {c:<12s} {v['n_companions']:5d} {cell('all'):>13s} "
               f"{cell('excl_audit_components'):>13s} "
               f"{cell('excl_inventory_components'):>13s} "
-              f"{v['stored_asymmetry_max']:7.3f}")
+              + _fmt(v['stored_asymmetry_max'], '7.3f'))
     s = doc["summary"]["asymmetry_max"]
     print(f"\n  median over the eight, whole prompt: all {s['all_whole']['median']:.3f}, "
           f"minus the audit's components {s['excl_audit_components_whole']['median']:.3f}, "
@@ -286,8 +292,8 @@ def main() -> None:
     for r in doc["table_b3"]["rows"]:
         v = doc["per_construct"][r[0]]
         print(f"  {r[0]:<12s} {r[1]:9.3f} {r[2]:9.3f} {r[3]:10.3f} {r[4]:10.3f} "
-              f"{r[5]:7d}   {v['stored_asymmetry_l2']:8.3f} "
-              f"{v['stored_asymmetry_max']:6.3f} {v['stored_n_companions']:4d}")
+              f"{r[5]:7d}   {_fmt(v['stored_asymmetry_l2'], '8.3f')} "
+              f"{_fmt(v['stored_asymmetry_max'], '6.3f')} {_fmt(v['stored_n_companions'], '4d')}")
     print(f"\n-> {OUT / 'CHECK6_COMPANIONS.csv'}, CHECK6_COMPANIONS.json")
 
 
