@@ -17,6 +17,11 @@ is valuable; it is irreplaceable because of *how* it was made:
   defect: seeds derived from `abs(hash(...))`, which Python salts per process (see
   `profilebattery/generate/seeds.py`). `stable_seed` fixed it, and the fix **postdates the
   artefacts**, so the recorded seeds cannot regenerate what they label.
+  **Corrected in December 2026 (Paper 1, version 4).** For the phase battery this is wrong. The
+  battery was built again from its stored seeds under Python 3.12.13 and `black` 26.5.1, and all
+  776 sets of the two twins match the stored hashes (`v4/r5_rebuild_check.py`,
+  `validation/paper1_v4/r5/R5_REBUILD.json`). The class and the reason below are kept as they
+  were written, because `IRREPLACEABLE.json` at dataset tag `v1` was made from them.
 * `gpu` -- rebuildable, but only with a paid A100 pass over released checkpoints.
 * `cpu` -- rebuildable from something else in this list, so its safety is that thing's safety.
 * `deterministic` -- rebuildable exactly, from a seed in the file itself; listed so that it is

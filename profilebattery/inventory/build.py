@@ -16,10 +16,8 @@ from __future__ import annotations
 from profilebattery.paths import data_root
 
 import builtins as _builtins
-import csv
 import json
 import keyword
-import os
 import pathlib
 
 from .asdl import load
@@ -28,11 +26,6 @@ from .tokens import NODE_TOKENS, NO_TOKEN, builtin_tokens, siblings, tokens_of
 
 DATA = (data_root() / "inventory")
 ASDL = DATA / "Python-3.12.13.asdl"
-V1_LABELS = pathlib.Path(os.path.expanduser(
-    "~/Code/No-Deeper-No-Later_private/data/compositional_level.csv"))
-V1_FAMILIES = pathlib.Path(os.path.expanduser(
-    "~/Code/No-Deeper-No-Later_private/data/families.csv"))
-
 #: the obligatory frame a construct drags — declared, not derived
 FRAME_CLASS = {
     **{c: "header+suite" for c in ("FunctionDef", "AsyncFunctionDef", "ClassDef", "For",
@@ -78,19 +71,6 @@ def verifier_kind(construct: str, is_builtin: bool) -> str:
     return "name" if is_builtin else "ast-node"
 
 
-def _v1_labels() -> dict[str, dict]:
-    out: dict[str, dict] = {}
-    if V1_LABELS.exists():
-        for row in csv.DictReader(V1_LABELS.open()):
-            out.setdefault(row["concept"], {}).update(
-                compositional_level=row.get("compositional_level"),
-                category=row.get("category"))
-    if V1_FAMILIES.exists():
-        for row in csv.DictReader(V1_FAMILIES.open()):
-            out.setdefault(row["concept"], {}).update(family=row.get("family"))
-    return out
-
-
 def covered_constructs() -> dict[str, str]:
     """construct -> A-side family grammar, for those a family can generate."""
     from ..generate.families import FAMILY_OF
@@ -100,7 +80,7 @@ def covered_constructs() -> dict[str, str]:
 def build() -> dict:
     types = load(str(ASDL))
     kept, excluded = classify(types)
-    labels, covered = _v1_labels(), covered_constructs()
+    covered = covered_constructs()
     bt = builtin_tokens()
 
     from ..generate.bpool import applicable_subtypes
@@ -121,7 +101,6 @@ def build() -> dict:
             "b_subtypes": list(subs) or ["A-against-C-only"],
             "verifier": verifier_kind(construct, False),
             "a_family": covered.get(construct),
-            "v1": labels.get(construct, {}),
             "tier": None,
         }
     for name, token in sorted(bt.items()):
@@ -143,7 +122,7 @@ def build() -> dict:
             "frame_class": "builtin reference", "components": [],
             "b_subtypes": list(applicable_subtypes(name, token)),
             "verifier": verifier_kind(name, True),
-            "a_family": "builtin", "v1": labels.get(name, {}), "tier": None,
+            "a_family": "builtin", "tier": None,
         }
 
     return {"python_version": "3.12.13",

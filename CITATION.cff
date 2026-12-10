@@ -13,7 +13,7 @@ authors:
     affiliation: University College London
     email: piotrwilam@gmail.com
 version: "2.0"
-date-released: "2026-11-06"
+date-released: "2026-12-10"
 repository-code: "https://github.com/piotrwilam/AtlasCalibratedConceptProfiles"
 keywords:
   - interpretability

@@ -2,7 +2,7 @@
 
 The **calibrated concept profile**: a way of reading a language model's MLP neurons that is a
 measurement rather than a number. It states the population of prompts it reads over, gives
-every value a unit and an uncertainty, carries a licence of nine checks, and declares the
+every value a unit and an uncertainty, carries a licence of eight checks, and declares the
 resolution below which it cannot separate two checkpoints.
 
 ## The papers
@@ -67,6 +67,8 @@ For a construct `<c>` at a reference `<ref>` (a checkpoint branch such as
 | the carrier sets (5% of the neurons, 7,373 of 147,456), both twins | `validation/paper1_v4/carriers_v4/<ref>.npz`, keys `twin1/<c>\|product` and `twin2/<c>\|product` (`v1`'s, which the second paper reads: `validation/carriers/`) |
 | the twin ceiling of every construct at every reference | `validation/paper1_v4/release/TWIN_CEILINGS_v4.json` |
 | the checks, construct by construct (behind Table B.1) | `validation/paper1_v4/release/CHECKS_ALL_CONSTRUCTS_v4.csv` (188 constructs), `CHECKS_PER_PROMPT_v4.csv` (the 31 with single-prompt arrays); check 6 for the 169, `validation/paper1_v4/c22/all_p1/CHECK6_COMPANIONS.csv` |
+| the profile of every construct that is read, both twins, at every reference | `profiles/<ref>/twin1/<construct>.npz` (`concept`, `concept_se`, `A_mean`, `A_raw`, `B_raw`) and `profiles/<ref>/twin2/<construct>.npz` (`concept`, `concept_se`); see step 5 |
+| the twin unit of every construct at every reference | `validation/paper1_v4/release/TWIN_UNITS_v4.csv` |
 | a full profile (the worked example: `For`, twin 1, final checkpoint) | `profiles/pretrain_iter_0484865/twin1/For.npz`: `concept`, `concept_se`; on the indented prompts `concept_indented`, `concept_se_indented` |
 | the yardstick of that example | `record/pretrain_iter_0484865/twin1__C_cells.npz` |
 
@@ -83,13 +85,13 @@ The code is a chain of seven steps. Each step reads only what earlier steps wrot
 | step | name                                           | main folder                   | scripts                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | ---- | ---------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1    | **Inventory**: list the constructs             | `profilebattery/inventory/`   | `profilebattery/inventory/build.py` (run as `python -m profilebattery.inventory.build`)                                                                                                                                                                                                                                                                                                                                  |
-| 2    | **Calibration**: count the corpus              | `profilebattery/calibration/` | `build_calibration.py`, `count_vocabulary.py`, `count_builtins.py` (not in this repository), `fit_core_weights.py` (not in this repository), `calibrate_a.py` (not in this repository)                                                                                                                                                                                                                                                                 |
-| 3    | **Generate**: make the prompts                 | `profilebattery/generate/`    | `build_battery.py`, `core_counts.py`, `b_subtypes.py`, `backfill_paper1.py`, `split_p1.py`, `redact_battery.py`, `v4/build_alt_v2.py`, `check_caps.py` (not in this repository), `size_c.py` (not in this repository), `relabel_access.py` (not in this repository), `audit_companions.py` (not in this repository)                                                                                                                                                                                         |
-| 4    | **Record**: record the model                   | `profilebattery/record/`      | `run_colab.py`, `checkpoint_inventory.py`, `run_s16.py`, `position_loss.py`, `loss_probe.py`, `run_sweep.py`, `checkpoint_schedule.py` (not in this repository), `scope_schedule.py` (not in this repository)                                                                                                                                                                                                                 |
+| 2    | **Calibration**: count the corpus              | `profilebattery/calibration/` | `build_calibration.py`, `count_vocabulary.py`, `count_builtins.py`, `fit_core_weights.py`, `calibrate_a.py`                                                                                                                                                                                                                                                                 |
+| 3    | **Generate**: make the prompts                 | `profilebattery/generate/`    | `build_battery.py`, `core_counts.py`, `b_subtypes.py`, `backfill_paper1.py`, `split_p1.py`, `redact_battery.py`, `v4/build_alt_v2.py`, `check_caps.py`, `size_c.py`, `relabel_access.py`, `audit_companions.py`                                                                                                                                                                                         |
+| 4    | **Record**: record the model                   | `profilebattery/record/`      | `run_colab.py`, `checkpoint_inventory.py`, `run_s16.py`, `position_loss.py`, `loss_probe.py`, `run_sweep.py`, `checkpoint_schedule.py`, `scope_schedule.py`                                                                                                                                                                                                                 |
 | 5    | **Profiles**: compute the profiles             | `profilebattery/profiles/`    | `compute_profiles.py`, `run_s15.py`, `v4/c18_indented.py`, `v4/c18_merge.py`                                                                                                                                                                                                                                                                                                                                                                                      |
 | 6    | **Validation**: check them                     | `profilebattery/validation/`  | `atlas.py b1`, `twin_ceilings.py`, `recheck_per_prompt.py`, `check4_relative.py`, `check6_companions.py`, `check6_reweight.py`, `check6_turnover.py`, `band_held.py`, `licence_table.py`, `licence_tables.py`, `run_validation.py`, `build_carriers.py`; on the profile: `v4/c5_checks_on_profile.py`, `v4/c6_checks_per_prompt.py`, `v4/c7_check4.py`, `v4/c22_check6_indented.py`, `v4/c24_nulls_reweight.py`, `v4/c29_check6_turnover.py`, `v4/c4_resolution.py`, `v4/r4_tables_v4.py`                                                                                                                                    |
 | 7    | **Results**: make the paper's results          | —                             | `atlas.py b2`–`b8b`, `construct_token_loss.py`, `ablation_pilot.py`, `ablation_full.py`, `ablation_stable.py`, `ablation_nats.py`, `ablation_ranks.py`, `ablation_splits.py`, `b10.py`, `b10v.py`, `b10_fit.py`, `b9_b10.py`, `probe_margins.py`, `c3_yardstick_nats.py`, `pooled_sets_169.py`, `figure1.py`, `figure1_small.py`, `figure_c1.py`, `core_curve.py`, `core_curve_by_kind.py`; for v4: `v4/c9`–`c12`, `c14`, `c15`, `c17`, `c20`, `c21`, `c23b`, `c25`–`c28` |
-| —    | **Release**: document the dataset (not a step) | —                             | `record_size.py`, `irreplaceable.py`, `build_provenance.py` (`v1`); `v4/r5_battery_hashes.py`, `v4/r5_rebuild_check.py`, `v4/r5_provenance_v2.py` (version 2)                                                                                                                                                                                                                                                                                                                                                              |
+| —    | **Release**: document the dataset (not a step) | —                             | `record_size.py`, `irreplaceable.py`, `build_provenance.py` (`v1`); `v4/r5_battery_hashes.py`, `v4/r5_rebuild_check.py`, `v4/r5_provenance_v2.py`, `v4/r8_release_profiles.py`, `v4/r8_twin_units.py` (version 2)                                                                                                                                                                                                                                                                                                                                                              |
 
 Scripts in `experiments/v4/` recompute, for Paper 1 version 4, numbers that the older scripts computed on π(A), on 720 prompts for the twelve, or with the faulty alternative set A. Each says in its docstring which older number it replaces. They are kept as a separate folder, so that `v1`'s numbers stay reproducible from the older scripts; the paper's Table D.1 names them by this path.
 
@@ -174,7 +176,7 @@ Step 1 uses step 3's code but none of its output. The inventory records in advan
 | `verification` | the completeness check: 35 of 35 keywords mapped, no builtin unaccounted for, the 18 constructs without a family |
 | `constructs` | one entry per construct |
 
-The copy at dataset tag `v1` has two more fields in each entry. `v1` holds labels from an earlier project; nothing reads it, and it is to be dropped. `tier` holds the pilot's deep/shallow label, written later by `assign_tiers.py`; Paper 1 does not use it, and whether to drop it is open. `counts` there also carries `deep: 76, shallow: 130`.
+The copy at dataset tag `v1` has two more fields in each entry. `v1` holds labels from an earlier project; nothing reads it. The builder of this version no longer writes it; the dataset's file is unchanged, because `v2` changes no file of `v1`. `tier` holds the pilot's deep/shallow label, written later by `assign_tiers.py`; Paper 1 does not use it, and whether to drop it is open. `counts` there also carries `deep: 76, shallow: 130`.
 
 **One entry, field by field: `For`**
 
@@ -246,9 +248,9 @@ It is a stand-in. It is Python only and older, while the model read 607 language
 | `profilebattery/calibration/tables.py` | adds each file's records to running counts and samples. Holds the five domains' anchor words, the rules for domain names, and a set of declared nouns used where a domain has too few |
 | `experiments/build_calibration.py` | runs the walk over the three shards, measures characters per token, writes 14 tables and a manifest of their hashes |
 | `experiments/count_vocabulary.py` | the function, attribute and class names per domain, from shards 1 and 18 |
-| `experiments/count_builtins.py` (not in this repository) | how often each built-in name occurs, from shard 1 |
-| `experiments/fit_core_weights.py` (not in this repository) | the weights of each core's variants |
-| `experiments/calibrate_a.py` (not in this repository) | the companion probabilities for set A, and the remaining gap to the corpus |
+| `experiments/count_builtins.py` | how often each built-in name occurs, from shard 1 |
+| `experiments/fit_core_weights.py` | the weights of each core's variants |
+| `experiments/calibrate_a.py` | the companion probabilities for set A, and the remaining gap to the corpus |
 
 **The flow.** Five scripts, run in this order. The first three only read the corpus. The last two build set A prompts with the generator, so they need the tables the first two wrote.
 
@@ -381,15 +383,15 @@ In all: 569,270 prompts. Per twin, A 135,360, B 135,360 and C 1,000. Control set
 
 | script | what it does |
 |---|---|
-| `check_caps.py` (not in this repository) | fits B's companion garnishes per read site, one twin against the other → `probe/caps.json` |
-| `size_c.py` (not in this repository) | the size of C against its thinnest yardstick cell → `calibration/c_sizing.json` |
+| `check_caps.py` | fits B's companion garnishes per read site, one twin against the other → `probe/caps.json` |
+| `size_c.py` | the size of C against its thinnest yardstick cell → `calibration/c_sizing.json` |
 | `build_battery.py` | builds the battery → `phase_battery/` |
-| `relabel_access.py` (not in this repository) | corrected `axes.access` in place and wrote the hashes → `CONTENT_HASHES.json` |
+| `relabel_access.py` | corrected `axes.access` in place and wrote the hashes → `CONTENT_HASHES.json` |
 | `split_p1.py` | the read-site gate (169 of 188) and the pre-registered split → `validation/battery/SPLIT.json` |
 | `core_counts.py` | the number of possible cores per construct, 42 (`Starred`) to 1,280 (`For`), median 210 → `CORE_COUNTS.{json,md}` |
 | `backfill_paper1.py` | set B's grid by scope and padding → `SET_GRIDS.json` |
 | `b_subtypes.py` | what each B set is made of, and whether B reuses A's cores → `B_SUBTYPES.{json,md}` |
-| `audit_companions.py` (not in this repository) | the A-against-B companion table → `probe/companions.json` |
+| `audit_companions.py` | the A-against-B companion table → `probe/companions.json` |
 | `redact_battery.py` | the released battery: six third-party email addresses from the padding pool replaced by `user@example.com`, read-site indices recomputed and checked per prompt → a staging copy for the dataset; `--battery` chooses the battery folder |
 | `v4/build_alt_v2.py` | the corrected alternative set A alone → `phase_battery_v4/` (188 sets, `CONTENT_HASHES.json`, `MANIFEST.json`) |
 
@@ -485,8 +487,8 @@ It also uses `profilebattery/profiles/cells.py` (step 5's folder) for the 20 cel
 | script | what it does |
 |---|---|
 | `checkpoint_inventory.py` | lists the 510 branches and checks each → `calibration/checkpoints.json` |
-| `checkpoint_schedule.py` (not in this repository) | the 59 checkpoints and their order → `validation/schedule/CHECKPOINTS.json` |
-| `scope_schedule.py` (not in this repository) | which constructs keep accumulators by scope, at which references → `validation/battery/SCOPE_SCHEDULE.json` |
+| `checkpoint_schedule.py` | the 59 checkpoints and their order → `validation/schedule/CHECKPOINTS.json` |
+| `scope_schedule.py` | which constructs keep accumulators by scope, at which references → `validation/battery/SCOPE_SCHEDULE.json` |
 | `run_sweep.py` | records one reference → `record/<ref>/`; `--battery` records another battery folder, `--no-per-prompt` keeps accumulators only |
 | `run_colab.py` | runs `run_sweep.py` over all references, uploads each, resumes |
 | `loss_probe.py` | the loss at each offset from the construct's word → `validation/loss/` |
@@ -582,7 +584,13 @@ run_s15.py  for each of the 61 references:
 | `profiles/<ref>/twin1/<construct>.npz` | the concept profile and, for A and B: profile, SE, median, raw mean, bootstrap and core means; the scope profiles |
 | `profiles/<ref>/twin2/…`, `TWINS.json`, `SUMMARY.json` | twin 2's concept profile; the twin scalars; a summary per reference |
 
-Only `profiles/pretrain_iter_0484865/twin1/For.npz`, the worked example, is in the dataset. The carrier sets (step 6) are released for every construct and reference, so later steps can run without the profiles.
+**In the dataset** (`v4/r8_release_profiles.py`): for the 169 constructs that are read, at all 61 references, `profiles/<ref>/twin1/<construct>.npz` holds `concept`, `concept_se`, `A_mean`, `A_raw` and `B_raw`, and `profiles/<ref>/twin2/<construct>.npz` holds `concept` and `concept_se`. For the twelve constructs read on indented prompts, twin 1 also holds `concept_indented` and `concept_se_indented`, and twin 2 `concept_indented`. The arrays are copied as stored. Three things to know:
+
+- The five built-in names `dict`, `list`, `set`, `slice` and `tuple` are in `<name>__builtin.npz`, as in the record.
+- `profiles/pretrain_iter_0484865/twin1/For.npz` is the full file of `v1`, the worked example. It holds every array, with the means per core and per scope.
+- The files do not hold raw means on the indented prompts, nor an uncertainty or raw means for twin 2: the full files have none. The means per core and per scope, and the stored resampling, are not released; they follow from the record.
+
+The twin unit of every construct at every reference, computed from these files, is `validation/paper1_v4/release/TWIN_UNITS_v4.csv` (`v4/r8_twin_units.py`).
 
 **Things to know**
 - **A profile measures distinguishability from ordinary code, not activation strength.** σ₀ changes over training: the median σ₀ of set C falls from 0.48 at `pretrain_iter_0001000` to 0.33 at `0020000` and 0.18 at `0484865` (0.50, 0.36, 0.18 at layer 12; untrained 0.50). So a profile's standardised size can rise while its raw size falls (for `for`: raw 184 → 96, standardised 240 → 252). The raw means are kept so that both readings can be made.
@@ -593,7 +601,7 @@ Only `profiles/pretrain_iter_0484865/twin1/For.npz`, the worked example, is in t
 
 ### Step 6 — Validation: check them
 
-**What the step is for.** It decides which profiles can be read. It names each construct's carrier set, measures how well the instrument agrees with itself (the twin ceiling), and runs the nine checks of the licence on every construct.
+**What the step is for.** It decides which profiles can be read. It names each construct's carrier set, measures how well the instrument agrees with itself (the twin ceiling), and runs the eight checks of the licence on every construct.
 
 **What is done**
 1. **Name the carrier sets** (`build_carriers.py`). For every reference, twin and construct, the carrier set is the 5% of neurons with the largest squared entries of the concept profile, that is the largest in absolute value, of either sign: 7,373 of the 147,456 neurons. A second set is kept within the construct's verdict layer alone (307 neurons). These sets are the input of every later reading.
@@ -623,7 +631,7 @@ Only `profiles/pretrain_iter_0484865/twin1/For.npz`, the worked example, is in t
 
 Table B.1 is read from the two files above, Table B.2 is `c22/` and Table B.3 is `c20/TABLE_B3_BY_KIND_v4.json` (step 7; the tables were renumbered in draft 0.80, and the file names carry no number where a number could mislead). `APPENDIX_B1_checks.md` of `v1` has no writer and no version-4 successor: its content is in the two files above. `validation/paper1_v4/release/MANIFEST_PAPER1_v4.md` (also at the top of the dataset) gives the file and script of every figure and table.
 
-**The checks** (`checks.py`). The paper's nine checks are 1–6, 7a, 7b and 8. The suite numbers them differently: its 7 is the two nulls, its 8 is the paper's 8, and its 9 (adjacent checkpoints) is not a check in the paper but the resolution (§5.3). The table uses the suite's numbering, with the paper's in brackets.
+**The checks** (`checks.py`). The paper's eight checks are 1 to 8; check 7 has two nulls, 7a and 7b. The suite numbers them differently: its 7 is the two nulls, its 8 is the paper's 8, and its 9 (adjacent checkpoints) is not a check in the paper but the resolution (§5.3). The table uses the suite's numbering, with the paper's in brackets.
 
 | check | what it compares |
 |---|---|
@@ -806,7 +814,7 @@ figure1.py → figure1_small.py, figure_c1.py
 
 | path in the dataset | what it is |
 |---|---|
-| `validation/paper1_v4/` | every version-4 output of steps 5–7 (`c4/` to `c29/`), the version-4 carrier index (`carriers_v4/<ref>.npz`, 61 references, with the twelve on 480 prompts), the one-cell sets of the removal test (`carriers_v4_one/`), the tables of `r4_tables_v4.py` (`release/`), the battery checks (`r5/`), and Figure A.2 as redrawn (`figures/`). Not included: the 2.5 GB of stored means of the alternative set A (`c7/record/`), and logs |
+| `validation/paper1_v4/` | every version-4 output of steps 5–7 (`c4/` to `c30/`), the version-4 carrier index (`carriers_v4/<ref>.npz`, 61 references, with the twelve on 480 prompts), the one-cell sets of the removal test (`carriers_v4_one/`), the tables of `r4_tables_v4.py` (`release/`), the battery checks (`r5/`), and Figure A.2 as redrawn (`figures/`). Included since 10 Dec: the stored means of the alternative set A at the final checkpoint (`c7/record/`, 2.5 GB), from which `v4/c7_check4.py` computes check 4. Not included: logs |
 | `phase_battery_v4/` | the corrected alternative set A, redacted, with its hashes as recorded and as released |
 | `validation/pretrain_iter_0484865/SUITE.json`, `validation/s1_check9/*/SUITE.json` | the six suites `atlas.py b1` reads |
 | `validation/paper1/core_curve/` | the core curve, which `c20_table2_for.py` reads |
